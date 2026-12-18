@@ -1,0 +1,69 @@
+name: Gerar APK
+on:
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Baixar todos os emuladores
+        run: |
+          cat > baixar.py <<'PY'
+          import re, urllib.request
+          from pathlib import Path
+          from concurrent.futures import ThreadPoolExecutor
+          RAIZ = "https://cdn.emulatorjs.org/4.2.3/data/"
+          dest = Path("emuladores")
+          def ler(u):
+              for i in range(4):
+                  try:
+                      return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "RetroVault"}), timeout=120).read()
+                  except Exception:
+                      if i == 3: raise
+          def listar(rel=""):
+              out = []
+              for h in re.findall(r'href="([^"?]+)"', ler(RAIZ + rel).decode()):
+                  if h.startswith((".", "/", "http")) or h == "src/": continue
+                  out += listar(rel + h) if h.endswith("/") else [rel + h]
+              return out
+          arqs = [a for a in listar() if not any(x in a.lower() for x in ("ppsspp", "flycast"))]
+          def baixar(a):
+              d = dest / urllib.request.url2pathname(a)
+              d.parent.mkdir(parents=True, exist_ok=True)
+              d.write_bytes(ler(RAIZ + a))
+          with ThreadPoolExecutor(8) as ex: list(ex.map(baixar, arqs))
+          (dest / "completo.txt").write_text("ok")
+          print(len(arqs), "arquivos baixados")
+          PY
+          python3 baixar.py
+          du -sh emuladores
+      - name: Montar o projeto Android
+        run: |
+          mkdir -p app/www
+          cp index.html app/www/index.html
+          mv emuladores app/www/emuladores
+          cd app
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.retrovault.mobile","appName":"RetroVault","webDir":"www","server":{"androidScheme":"https"}}
+          JSON
+          npx cap add android
+          npx cap sync android
+          echo "org.gradle.jvmargs=-Xmx4g" >> android/gradle.properties
+      - name: Compilar o APK
+        run: |
+          cd app/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RetroVault-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
