@@ -173,7 +173,7 @@ async function autoSalvar(){
 }
 function luz(){
   if(!S)return;const p=S.p;
-  S.f.style.filter=`brightness(${p.brilho}%) ${FT[p.filtro]||""}`;
+  S.f.style.filter=(p.brilho==100&&!FT[p.filtro])?"":`brightness(${p.brilho}%) ${FT[p.filtro]||""}`;
   const d=S.w.document;let st=d.getElementById("aj");
   if(!st){st=d.createElement("style");st.id="aj";d.head.append(st)}
   st.textContent=`canvas{image-rendering:pixelated!important;object-fit:${MODOS[p.tela]||"contain"}!important}`;
@@ -183,7 +183,7 @@ async function jogar(g){
   if(cfg.cheia)try{document.documentElement.requestFullscreen?.({navigationUI:"hide"})?.catch(()=>0)}catch{}
   let blob;try{blob=(await req("r","readonly",s=>s.get(g.id))).arq}catch{return aviso("Não achei o arquivo do jogo")}
   const f=el("iframe",{title:nome(g),allow:"autoplay;gamepad;fullscreen"});
-  $("#jogo").style.display="block";$("#palco").replaceChildren(f);
+  $("#jogo").style.display="block";main.style.display=nav.style.display="none";$("#palco").replaceChildren(f);
   const w=f.contentWindow;
   w.document.write('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>.ejs_menu_bar{display:none!important}html,body{margin:0;height:100%;background:#000;overflow:hidden}</style><body><div id="g" style="width:100%;height:100%"></div>');w.document.close();
   oriI=0;S={g,f,w,p:{...PAD,...JSON.parse(localStorage.getItem("pc:"+g.c)||"{}")}};
@@ -192,7 +192,6 @@ async function jogar(g){
   const s=w.document.createElement("script");s.src=BASE+"loader.js";s.onerror=()=>aviso("Sem internet: não consegui baixar o emulador");w.document.body.append(s);
   g.ultimo=Date.now();history.pushState(0,"");
   S.rel=setInterval(()=>{if($("#sheet").hidden&&!document.hidden)g.tempo+=5},5000);
-  S.auto=setInterval(()=>{if($("#sheet").hidden)autoSalvar()},30000);
   try{S.wl=await navigator.wakeLock?.request("screen")}catch{}
   luz();aviso("Toque em ☰ para abrir o menu");
 }
@@ -200,7 +199,7 @@ async function sair(){
   if(!S)return;const s=S;clearInterval(s.rel);clearInterval(s.auto);
   await autoSalvar();
   try{s.wl?.release()}catch{}
-  S=null;$("#palco").replaceChildren();$("#jogo").style.display="none";$("#sheet").hidden=true;
+  S=null;$("#palco").replaceChildren();$("#jogo").style.display="none";main.style.display=nav.style.display="";$("#sheet").hidden=true;
   try{screen.orientation.unlock()}catch{}
   if(document.fullscreenElement)document.exitFullscreen().catch(()=>0);
   desenhar();
@@ -208,7 +207,7 @@ async function sair(){
 function abrirMenu(a){
   if(!S)return;$("#sheet").hidden=!a;
   try{a?emu().pause():emu().play()}catch{}
-  if(a)montar();
+  if(a){autoSalvar();montar()}
 }
 function girar(){
   oriI=(oriI+1)%3;
