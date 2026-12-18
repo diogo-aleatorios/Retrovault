@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071329">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>RetroVault Mobile</title>
+<style>
+:root{--fundo:#071329;--cartao:#0d1c39;--texto:#edf5ff;--suave:#91a9ce;--cor:#08a9ff;--cyan:#28d8ff;--line:#183c70;--topo:env(safe-area-inset-top,0px);--base:env(safe-area-inset-bottom,0px);color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fundo);color:var(--texto);font:15px/1.5 "Trebuchet MS",system-ui,sans-serif;overscroll-behavior:none}
+main{height:100%;overflow-y:auto;padding:calc(var(--topo) + 16px) 14px calc(84px + var(--base))}
+h1{font-size:26px;letter-spacing:-.5px;line-height:1.2;margin:6px 0 14px}h1:after{content:"";display:block;width:56px;height:4px;border-radius:4px;margin-top:10px;background:linear-gradient(90deg,var(--cor),var(--cyan))}
+h2{font-size:17px;margin:22px 0 10px}h3{font-size:13px;color:var(--suave);margin:18px 0 4px}p{color:var(--suave);margin:6px 0}
+button,select,input{font:inherit;color:var(--texto);background:#10264b;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px}
+button{font-weight:700;cursor:pointer}button:active{filter:brightness(1.3)}
+button.on,.forte{background:linear-gradient(120deg,var(--cor),#0755ce);border-color:var(--cyan);color:#fff}
+input[type=range]{width:150px;min-height:32px;padding:0;accent-color:var(--cor)}input[type=color]{width:52px;padding:4px}
+input[type=search]{flex:1 1 150px;min-width:0}
+.fileira{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
+.grade{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:560px){.grade{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:860px){.grade{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.card,.console{display:block;text-align:left;min-width:0;overflow:hidden;background:var(--cartao);border:1px solid var(--line);border-radius:14px;padding:8px}
+.card span{display:block;margin:8px 2px 2px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.capa{width:100%;aspect-ratio:3/4;border-radius:9px;object-fit:cover;display:flex;align-items:flex-end;padding:12px;font-weight:800;font-size:13px;background:radial-gradient(circle at 50% 25%,#245b91,#13284a 70%,#09162d)}
+.console{border-top:3px solid var(--cor);padding:16px}.console small{display:block;color:var(--suave);margin-top:4px}
+.destaque{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--cor);border-radius:18px;background:linear-gradient(110deg,#061a39,#0c2e59)}
+.destaque .mini{width:96px;flex:none}.destaque h2{margin:2px 0}
+.ficha{max-width:420px}.ficha .capa{max-width:240px;margin-bottom:14px}
+.linha{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.linha>span:last-child{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.volta{margin-bottom:6px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(4,1fr);background:#07152df5;border-top:1px solid var(--line);padding-bottom:var(--base);backdrop-filter:blur(14px)}
+nav button{border:0;border-radius:0;background:none;color:var(--suave);min-height:62px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav button i{font-style:normal;font-size:21px;line-height:1}
+nav button.on{color:#fff;box-shadow:inset 0 3px var(--cor);background:linear-gradient(#08a9ff22,transparent)}
+#jogo{position:fixed;inset:0;background:#000;display:none;z-index:100}
+#palco,iframe{width:100%;height:100%;border:0}
+#bt-menu{position:absolute;top:calc(var(--topo) + 10px);right:calc(10px + env(safe-area-inset-right,0px));z-index:5;width:46px;padding:0;border-radius:50%;background:#071329b0;opacity:.6;font-size:20px}
+#sheet{position:absolute;left:0;right:0;bottom:0;max-height:82dvh;overflow:auto;z-index:6;background:#08172d;border-top:1px solid var(--cor);border-radius:20px 20px 0 0;padding:16px 16px calc(16px + var(--base));box-shadow:0 -20px 60px #000c}
+#sheet h2{margin-top:14px}
+#aviso{position:fixed;top:calc(var(--topo) + 10px);left:50%;transform:translateX(-50%);z-index:200;max-width:90%;background:#0d2445f2;border:1px solid var(--cor);border-radius:12px;padding:8px 14px;font-size:13px;text-align:center}
+#aviso:empty,[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main></main>
+<nav></nav>
+<div id="jogo"><div id="palco"></div><button id="bt-menu" aria-label="Menu do jogo">☰</button><aside id="sheet" hidden></aside></div>
+<span id="aviso" role="status"></span>
+<script>
+// Para jogar sem internet: hospede a pasta "emuladores" (baixar_offline.py) junto deste arquivo e use BASE="emuladores/".
+let BASE="https://cdn.emulatorjs.org/4.2.3/data/"; // usa a pasta "emuladores" automaticamente se ela existir ao lado deste arquivo
+// id: [nome, ano, pasta de capas, pesado]
+const C={gba:["Game Boy Advance",2001,"Nintendo - Game Boy Advance"],mednafen_wswan:["WonderSwan / Color",1999,"Bandai - WonderSwan Color"],gb:["Game Boy / Color",1998,"Nintendo - Game Boy Color"],vb:["Virtual Boy",1995,"Nintendo - Virtual Boy"],sega32x:["Sega 32X",1994,"Sega - 32X"],psx:["PlayStation",1994,"Sony - PlayStation",1],segaCD:["Sega CD",1991,"Sega - Mega-CD - Sega CD"],snes:["Super Nintendo",1990,"Nintendo - Super Nintendo Entertainment System"],segaGG:["Game Gear",1990,"Sega - Game Gear"],lynx:["Atari Lynx",1989,"Atari - Lynx"],segaMD:["Mega Drive",1988,"Sega - Mega Drive - Genesis"],atari7800:["Atari 7800",1986,"Atari - 7800"],segaMS:["Master System",1985,"Sega - Master System - Mark III"],nes:["Nintendo (NES)",1983,"Nintendo - Nintendo Entertainment System"],atari2600:["Atari 2600",1977,"Atari - 2600"],n64:["Nintendo 64",1996,"Nintendo - Nintendo 64",1],nds:["Nintendo DS",2004,"Nintendo - Nintendo DS",1],segaSaturn:["Sega Saturn",1994,"Sega - Saturn",1],jaguar:["Atari Jaguar",1993,"Atari - Jaguar",1],arcade:["Arcade",1978,"FBNeo - Arcade Games"]};
+const EXT={nes:"nes",sfc:"snes",smc:"snes",gb:"gb",gbc:"gb",gba:"gba",md:"segaMD",gen:"segaMD",smd:"segaMD",sms:"segaMS",gg:"segaGG",n64:"n64",z64:"n64",v64:"n64",nds:"nds",vb:"vb",lnx:"lynx",a26:"atari2600",a78:"atari7800",j64:"jaguar",ws:"mednafen_wswan",wsc:"mednafen_wswan","32x":"sega32x"};
+const PAD={filtro:"Original",brilho:100,volume:80,vel:1,tela:"Manter proporção"};
+const FT={"Original":"","Preto e branco":"grayscale(1)","Game Boy (verde)":"grayscale(1) sepia(1) hue-rotate(45deg) saturate(3)","Cores vivas":"saturate(1.6) contrast(1.1)","Noturno":"brightness(.8) sepia(.3)"};
+const MODOS={"Manter proporção":"contain","Preencher a tela":"cover","Esticar":"fill"};
+const ORI=["Automática","Horizontal","Vertical"];
+const $=q=>document.querySelector(q),main=$("main"),nav=$("nav");
+const el=(t,p={},...f)=>{const e=Object.assign(document.createElement(t),p);e.append(...f);return e};
+const bt=(t,f,c="")=>el("button",{textContent:t,onclick:f,className:c});
+let db,J=[],hist=[],S=null,oriI=0;
+const cfg={cor:"#08a9ff",continuar:true,cheia:true,...JSON.parse(localStorage.getItem("cfg")||"{}")};
+const guardar=()=>localStorage.setItem("cfg",JSON.stringify(cfg));
+const aplicar=()=>document.documentElement.style.setProperty("--cor",cfg.cor);
+const req=(s,m,f)=>new Promise((ok,no)=>{const t=db.transaction(s,m),r=f(t.objectStore(s));t.oncomplete=()=>ok(r.result);t.onerror=t.onabort=()=>no(t.error)});
+const salvar=g=>req("j","readwrite",s=>s.put(g)).catch(()=>aviso("Sem espaço para salvar"));
+const nome=g=>g.nome.replace(/\.[^.]+$/,"");
+const slots=g=>g.slots||(g.slots=[]);
+const tempo=s=>s<3600?Math.floor(s/60)+" min":Math.floor(s/3600)+" h "+Math.floor(s%3600/60)+" min";
+function aviso(t){const a=$("#aviso");a.textContent=t;clearTimeout(aviso.t);aviso.t=setTimeout(()=>a.textContent="",2600)}
+const baixar=(b,n)=>{const a=el("a",{href:URL.createObjectURL(b),download:n});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+
+// ---------- navegação ----------
+const abas=[["Início","⌂",inicio],["Biblioteca","▦",biblioteca],["Consoles","◉",consoles],["Ajustes","⚙",ajustes]];
+abas.forEach(([t,i,f])=>nav.append(el("button",{onclick:()=>ir(f,true)},el("i",{textContent:i}),t)));
+const ir=(f,raiz)=>{if(!raiz)history.pushState(0,"");hist=raiz?[f]:[...hist,f];desenhar()};
+const voltar=()=>{if(hist.length>1){hist.pop();desenhar()}};
+function desenhar(){
+  main.replaceChildren();
+  if(hist.length>1)main.append(bt("← Voltar",voltar,"volta"));
+  hist.at(-1)();main.scrollTo(0,0);
+  [...nav.children].forEach((b,i)=>b.classList.toggle("on",abas[i][2]===hist[0]));
+}
+addEventListener("popstate",()=>{
+  if(S){if($("#sheet").hidden){abrirMenu(true);history.pushState(0,"")}else sair()}else voltar();
+});
+
+// ---------- capas ----------
+function candidatas(g){
+  const ex=nome(g).replace(/_/g," "),l=ex.replace(/\s*[(\[].*?[)\]]/g,"").trim(),p=encodeURIComponent(C[g.c][2]);
+  return [ex,...["USA","USA, Europe","World","Europe","Japan, USA","Brazil","Japan"].map(r=>`${l} (${r})`),l]
+    .map(n=>`https://thumbnails.libretro.com/${p}/Named_Boxarts/${encodeURIComponent(n.replace(/[&*\/:`<>?\\|"]/g,"_"))}.png`);
+}
+function capa(g){
+  if(g.capa)return el("img",{className:"capa",alt:"",src:URL.createObjectURL(g.capa)});
+  const vazio=el("div",{className:"capa",textContent:nome(g)}),img=el("img",{className:"capa",alt:"",loading:"lazy"}),fila=g.capaUrl?[g.capaUrl]:candidatas(g);
+  img.onload=()=>{if(g.capaUrl!==img.src){g.capaUrl=img.src;salvar(g)}};
+  img.onerror=()=>{if(fila.length)img.src=fila.shift();else img.replaceWith(vazio)};
+  img.src=fila.shift();return img;
+}
+const grade=l=>l.length?el("div",{className:"grade"},...l.map(g=>el("button",{className:"card",onclick:()=>ir(()=>ficha(g))},capa(g),el("span",{textContent:(g.fav?"❤ ":"")+nome(g)})))):el("p",{textContent:"Nenhum jogo aqui ainda."});
+
+// ---------- telas ----------
+function inicio(){
+  main.append(el("h1",{textContent:"RetroVault"}));
+  if(!J.length){main.append(el("p",{textContent:"Sua biblioteca está vazia. Escolha um console e adicione as ROMs que estão no seu celular."}),bt("Escolher console",()=>ir(consoles,true),"forte"));return}
+  const r=J.filter(g=>g.ultimo).sort((a,b)=>b.ultimo-a.ultimo),d=r[0];
+  if(d)main.append(el("div",{className:"destaque"},el("div",{className:"mini"},capa(d)),el("div",{},el("p",{textContent:"Continue de onde parou"}),el("h2",{textContent:nome(d)}),el("p",{textContent:C[d.c][0]+" · "+tempo(d.tempo)}),bt("▶ Jogar",()=>jogar(d),"forte"))));
+  if(r.length>1)main.append(el("h2",{textContent:"Jogados recentemente"}),grade(r.slice(1,7)));
+  const f=J.filter(g=>g.fav);if(f.length)main.append(el("h2",{textContent:"Favoritos"}),grade(f));
+  if(!r.length)main.append(el("h2",{textContent:"Seus jogos"}),grade(J.slice(0,8)));
+}
+function biblioteca(){
+  const area=el("div"),arq=el("input",{type:"file",multiple:true,hidden:true,onchange:()=>importar([...arq.files])});
+  const b=el("input",{type:"search",placeholder:"Buscar jogo",oninput:lis});
+  function lis(){area.replaceChildren(grade(J.filter(g=>nome(g).toLowerCase().includes(b.value.toLowerCase())).sort((x,y)=>nome(x).localeCompare(nome(y)))))}
+  main.append(el("h1",{textContent:"Biblioteca"}),el("div",{className:"fileira"},b,bt("+ Adicionar",()=>arq.click(),"forte"),arq),area);lis();
+}
+function consoles(){
+  main.append(el("h1",{textContent:"Consoles"}),el("div",{className:"grade"},...Object.entries(C).sort((a,b)=>b[1][1]-a[1][1]).map(([id,[n,ano,,pes]])=>
+    el("button",{className:"console",onclick:()=>ir(()=>lista(id))},el("b",{textContent:n}),el("small",{textContent:`${ano} · ${J.filter(g=>g.c===id).length} jogos`+(pes?" · pesado":"")})))));
+}
+function lista(c){
+  const arq=el("input",{type:"file",multiple:true,hidden:true,onchange:()=>importar([...arq.files],c)});
+  main.append(el("h1",{textContent:C[c][0]}));
+  if(C[c][3])main.append(el("p",{textContent:"Console pesado: pode ficar lento ou travar em celulares mais simples."}));
+  main.append(el("div",{className:"fileira"},bt("+ Adicionar jogos",()=>arq.click(),"forte"),arq),grade(J.filter(g=>g.c===c)));
+}
+function ficha(g){
+  const troca=el("input",{type:"file",accept:"image/*",hidden:true,onchange:async()=>{g.capa=troca.files[0];await salvar(g);desenhar()}});
+  const ex=bt("Excluir",async()=>{
+    if(ex.textContent==="Excluir"){ex.textContent="Toque de novo para excluir";return}
+    await req("r","readwrite",s=>s.delete(g.id));await req("j","readwrite",s=>s.delete(g.id));J=J.filter(x=>x!==g);voltar();
+  });
+  main.append(el("div",{className:"ficha"},capa(g),el("h1",{textContent:nome(g)}),el("p",{textContent:`${C[g.c][0]} · ${tempo(g.tempo)} · ${slots(g).filter(Boolean).length} saves`}),
+    el("div",{className:"fileira"},bt("▶ Jogar",()=>jogar(g),"forte"),bt(g.fav?"❤ Favorito":"♡ Favoritar",async()=>{g.fav=!g.fav;await salvar(g);desenhar()}),bt("Trocar capa",()=>troca.click()),ex,troca)));
+}
+function ajustes(){
+  const L=(t,...x)=>el("div",{className:"linha"},el("span",{textContent:t}),el("span",{},...x));
+  const lig=k=>bt(cfg[k]?"Ligado":"Desligado",()=>{cfg[k]=!cfg[k];guardar();desenhar()},cfg[k]?"on":"");
+  const est=el("small",{textContent:"calculando..."});
+  navigator.storage?.estimate?.().then(e=>est.textContent=`${(e.usage/1e6).toFixed(0)} MB de ${(e.quota/1e6).toFixed(0)} MB`);
+  main.append(el("h1",{textContent:"Ajustes"}),
+    L("Cor de destaque",el("input",{type:"color",value:cfg.cor,oninput:e=>{cfg.cor=e.target.value;guardar();aplicar()}})),
+    L("Tela cheia ao jogar",lig("cheia")),L("Continuar de onde parou",lig("continuar")),
+    L("Espaço usado",est),
+    L("Impedir que o navegador apague os jogos",bt("Proteger",async()=>aviso(await navigator.storage?.persist?.()?"Protegido":"O navegador não permitiu"))),
+    el("p",{textContent:"Jogos e saves ficam só neste aparelho. Se você limpar os dados do navegador, tudo é apagado."}));
+}
+async function importar(fs,c){
+  let n=0,x=0;
+  for(const f of fs){
+    const k=c||EXT[f.name.split(".").pop().toLowerCase()];if(!k){x++;continue}
+    const id=k+"/"+f.name;if(J.some(g=>g.id===id))continue;
+    if(!await req("r","readwrite",s=>s.put({id,arq:f})).then(()=>1,()=>0)){aviso("Sem espaço no aparelho");break}
+    const g={id,nome:f.name,c:k,tempo:0,ultimo:0,fav:false,slots:[],fotos:[]};J.push(g);await salvar(g);n++;
+  }
+  aviso(`${n} jogo(s) adicionado(s)`+(x?`. ${x} sem console reconhecido: adicione pela tela do console`:""));desenhar();
+}
+
+// ---------- jogo ----------
+const emu=()=>S.w.EJS_emulator;
+async function agir(f,ok){try{await f(emu().gameManager);if(ok)aviso(ok)}catch{aviso("Espere o jogo começar e tente de novo")}}
+const vel=v=>agir(m=>{try{emu().setFastForwardRatio?.(v)}catch{}m.toggleFastForward(v>1?1:0)});
+async function autoSalvar(){
+  try{if(!S)return;const g=S.g;if(emu().started)g.auto=new Uint8Array(await emu().gameManager.getState());await salvar(g)}catch{}
+}
+function luz(){
+  if(!S)return;const p=S.p;
+  S.f.style.filter=`brightness(${p.brilho}%) ${FT[p.filtro]||""}`;
+  const d=S.w.document;let st=d.getElementById("aj");
+  if(!st){st=d.createElement("style");st.id="aj";d.head.append(st)}
+  st.textContent=`canvas{image-rendering:pixelated!important;object-fit:${MODOS[p.tela]||"contain"}!important}`;
+}
+async function jogar(g){
+  if(S)return;
+  if(cfg.cheia)try{document.documentElement.requestFullscreen?.({navigationUI:"hide"})?.catch(()=>0)}catch{}
+  let blob;try{blob=(await req("r","readonly",s=>s.get(g.id))).arq}catch{return aviso("Não achei o arquivo do jogo")}
+  const f=el("iframe",{title:nome(g),allow:"autoplay;gamepad;fullscreen"});
+  $("#jogo").style.display="block";$("#palco").replaceChildren(f);
+  const w=f.contentWindow;
+  w.document.write('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>.ejs_menu_bar{display:none!important}html,body{margin:0;height:100%;background:#000;overflow:hidden}</style><body><div id="g" style="width:100%;height:100%"></div>');w.document.close();
+  oriI=0;S={g,f,w,p:{...PAD,...JSON.parse(localStorage.getItem("pc:"+g.c)||"{}")}};
+  Object.assign(w,{EJS_player:"#g",EJS_core:g.c,EJS_gameName:nome(g),EJS_gameUrl:new w.File([blob],g.nome),EJS_pathtodata:BASE,EJS_language:"pt-BR",EJS_volume:S.p.volume/100,EJS_startOnLoaded:true,
+    EJS_onGameStart:()=>setTimeout(()=>{if(cfg.continuar&&g.auto)agir(m=>m.loadState(new w.Uint8Array(g.auto)),"Continuando de onde parou");luz();if(S&&S.p.vel>1)vel(S.p.vel)},900)});
+  const s=w.document.createElement("script");s.src=BASE+"loader.js";s.onerror=()=>aviso("Sem internet: não consegui baixar o emulador");w.document.body.append(s);
+  g.ultimo=Date.now();history.pushState(0,"");
+  S.rel=setInterval(()=>{if($("#sheet").hidden&&!document.hidden)g.tempo+=5},5000);
+  S.auto=setInterval(()=>{if($("#sheet").hidden)autoSalvar()},30000);
+  try{S.wl=await navigator.wakeLock?.request("screen")}catch{}
+  luz();aviso("Toque em ☰ para abrir o menu");
+}
+async function sair(){
+  if(!S)return;const s=S;clearInterval(s.rel);clearInterval(s.auto);
+  await autoSalvar();
+  try{s.wl?.release()}catch{}
+  S=null;$("#palco").replaceChildren();$("#jogo").style.display="none";$("#sheet").hidden=true;
+  try{screen.orientation.unlock()}catch{}
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>0);
+  desenhar();
+}
+function abrirMenu(a){
+  if(!S)return;$("#sheet").hidden=!a;
+  try{a?emu().pause():emu().play()}catch{}
+  if(a)montar();
+}
+function girar(){
+  oriI=(oriI+1)%3;
+  try{if(oriI)screen.orientation.lock(["","landscape","portrait"][oriI]).catch(()=>aviso("Gire o celular manualmente"));else screen.orientation.unlock()}catch{aviso("Gire o celular manualmente")}
+  montar();
+}
+function montar(){
+  const g=S.g,p=S.p,sh=$("#sheet"),L=(t,...c)=>el("div",{className:"linha"},el("span",{textContent:t}),el("span",{},...c));
+  const faixa=(v,a,b,f)=>el("input",{type:"range",min:a,max:b,value:v,oninput:e=>f(+e.target.value)});
+  const sl=(ops,v,f)=>{const s=el("select",{onchange:()=>f(s.value)},...ops.map(o=>new Option(o)));s.value=v;return s};
+  const mudar=(k,v,f)=>{p[k]=v;localStorage.setItem("pc:"+g.c,JSON.stringify(p));f?.()};
+  const rot=i=>`Slot ${i+1} · ${slots(g)[i]?g.fotos?.[i]||"salvo":"vazio"}`;
+  sh.replaceChildren(
+    el("div",{className:"fileira"},bt("▶ Continuar",()=>abrirMenu(false),"forte"),bt(g.fav?"❤":"♡",async()=>{g.fav=!g.fav;await salvar(g);montar()})),
+    el("h2",{textContent:nome(g)}),
+    el("h3",{textContent:"Saves"}),
+    ...[0,1,2,3].map(i=>L(rot(i),
+      bt("Salvar",()=>agir(async m=>{slots(g)[i]=new Uint8Array(await m.getState());(g.fotos=g.fotos||[])[i]=new Date().toLocaleString("pt-BR");await salvar(g);montar()},"Jogo salvo")),
+      bt("Carregar",()=>slots(g)[i]?agir(m=>m.loadState(new S.w.Uint8Array(slots(g)[i])),"Save carregado"):aviso("Slot vazio")))),
+    el("h3",{textContent:"Tela e som"}),
+    L("Velocidade",sl(["1×","2×","3×","4×"],p.vel+"×",v=>mudar("vel",parseInt(v),()=>vel(p.vel)))),
+    L("Filtro",sl(Object.keys(FT),p.filtro,v=>mudar("filtro",v,luz))),
+    L("Formato da imagem",sl(Object.keys(MODOS),p.tela,v=>mudar("tela",v,luz))),
+    L("Brilho",faixa(p.brilho,50,150,v=>mudar("brilho",v,luz))),
+    L("Volume",faixa(p.volume,0,100,v=>mudar("volume",v,()=>{try{emu().setVolume(v/100)}catch{}}))),
+    el("h3",{textContent:"Mais"}),
+    L("Orientação",bt(ORI[oriI],girar)),
+    L("Captura de tela",bt("Baixar imagem",()=>agir(async m=>baixar(new Blob([new Uint8Array(await m.screenshot())],{type:"image/png"}),nome(g)+".png"),"Imagem baixada"))),
+    L("Reiniciar o jogo",bt("Reiniciar",()=>agir(m=>{m.restart();abrirMenu(false)}))),
+    el("div",{className:"fileira"},bt("← Sair para a biblioteca",sair)));
+}
+$("#bt-menu").onclick=()=>abrirMenu(true);
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&S)autoSalvar()});
+
+// ---------- início ----------
+aplicar();
+const o=indexedDB.open("retrovault-mobile",1);
+o.onupgradeneeded=()=>{o.result.createObjectStore("j",{keyPath:"id"});o.result.createObjectStore("r",{keyPath:"id"})};
+o.onsuccess=async()=>{db=o.result;try{if((await fetch("emuladores/completo.txt")).ok)BASE=new URL("emuladores/",location.href).href}catch{}J=await req("j","readonly",s=>s.getAll());ir(inicio,true)};
+o.onerror=()=>main.textContent="O navegador bloqueou o armazenamento. Saia da aba anônima e tente de novo.";
+</script>
+</body>
+</html>
